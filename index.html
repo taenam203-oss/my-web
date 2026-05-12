@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>직장 내 상황별 대화 학습</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #ffffff;
+    color: #000000;
+    font-family: '굴림체', '굴림', Gulim, sans-serif;
+    font-size: 18px;
+    line-height: 1.8;
+    padding: 24px;
+    max-width: 860px;
+    margin: 0 auto;
+  }
+  h1 {
+    font-family: '굴림체', '굴림', Gulim, sans-serif;
+    font-size: 26px;
+    font-weight: bold;
+    text-align: center;
+    margin-bottom: 8px;
+    border-bottom: 3px solid #000;
+    padding-bottom: 12px;
+  }
+  #progress-info {
+    text-align: center;
+    font-size: 16px;
+    margin-bottom: 20px;
+    color: #000;
+  }
+  #score-board {
+    display: flex;
+    justify-content: center;
+    gap: 40px;
+    margin-bottom: 24px;
+    font-size: 16px;
+    border: 2px solid #000;
+    padding: 10px 20px;
+    background: #f5f5f5;
+  }
+  .score-item span { font-weight: bold; font-size: 20px; }
+
+  #question-card {
+    border: 3px solid #000;
+    padding: 28px 32px;
+    margin-bottom: 24px;
+    background: #fff;
+  }
+  #question-title {
+    font-size: 20px;
+    font-weight: bold;
+    margin-bottom: 20px;
+  }
+  .dialogue-block {
+    margin-bottom: 18px;
+  }
+  .dialogue-line {
+    display: grid;
+    grid-template-columns: 80px 1fr;
+    gap: 0 12px;
+    margin-bottom: 8px;
+  }
+  .speaker {
+    font-weight: bold;
+    white-space: nowrap;
+    padding-top: 2px;
+  }
+  .speech {
+    border-bottom: 1px solid #ccc;
+    padding-bottom: 4px;
+  }
+  .blank-box {
+    display: inline-block;
+    min-width: 240px;
+    height: 36px;
+    border-bottom: 2px solid #000;
+    background: #fffde7;
+    vertical-align: middle;
+    margin: 0 4px;
+  }
+
+  #question-prompt {
+    font-size: 17px;
+    font-weight: bold;
+    margin: 20px 0 16px;
+    border-left: 4px solid #000;
+    padding-left: 12px;
+  }
+
+  .options-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .options-list li {
+    margin-bottom: 14px;
+  }
+  .option-btn {
+    width: 100%;
+    text-align: left;
+    background: #fff;
+    border: 2px solid #000;
+    padding: 14px 18px;
+    font-family: '굴림체', '굴림', Gulim, sans-serif;
+    font-size: 17px;
+    cursor: pointer;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    line-height: 1.7;
+  }
+  .option-btn:hover, .option-btn:focus {
+    background: #000;
+    color: #fff;
+    outline: 3px solid #000;
+    outline-offset: 2px;
+  }
+  .option-btn .circle-num {
+    font-size: 18px;
+    font-weight: bold;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .option-btn.correct-ans {
+    background: #e8f5e9;
+    border: 3px solid #000;
+  }
+  .option-btn.wrong-ans {
+    background: #ffebee;
+    border: 3px solid #000;
+  }
+  .option-btn:disabled {
+    cursor: default;
+  }
+
+  #feedback-area {
+    margin-top: 20px;
+    padding: 16px 20px;
+    border: 2px solid #000;
+    font-size: 17px;
+    display: none;
+    background: #f9f9f9;
+  }
+  #feedback-area.visible { display: block; }
+  #feedback-text { font-weight: bold; font-size: 19px; margin-bottom: 8px; }
+  #explanation-text { margin-top: 8px; line-height: 1.9; }
+  #extra-examples {
+    margin-top: 12px;
+    padding: 10px 14px;
+    border-left: 4px solid #000;
+    background: #fff;
+    font-size: 16px;
+    line-height: 1.9;
+  }
+
+  #action-area {
+    margin-top: 22px;
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .action-btn {
+    font-family: '굴림체', '굴림', Gulim, sans-serif;
+    font-size: 17px;
+    font-weight: bold;
+    padding: 14px 28px;
+    border: 3px solid #000;
+    background: #000;
+    color: #fff;
+    cursor: pointer;
+  }
+  .action-btn:hover, .action-btn:focus {
+    background: #fff;
+    color: #000;
+    outline: 3px solid #000;
+    outline-offset: 2px;
+  }
+  .action-btn.secondary {
+    background: #fff;
+    color: #000;
+  }
+  .action-btn.secondary:hover, .action-btn.secondary:focus {
+    background: #000;
+    color: #fff;
+  }
+
+  #final-screen {
+    display: none;
+    text-align: center;
+    padding: 40px 20px;
+    border: 3px solid #000;
+  }
+  #final-screen h2 { font-size: 28px; margin-bottom: 20px; }
+  #final-score { font-size: 40px; font-weight: bold; margin: 20px 0; }
+  #final-msg { font-size: 18px; margin-bottom: 30px; }
+
+  #sr-announce {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+
+  .skip-link {
+    position: absolute;
+    top: -40px;
+    left: 0;
+    background: #000;
+    color: #fff;
+    padding: 8px 16px;
+    font-family: '굴림체', '굴림', Gulim, sans-serif;
+    font-size: 16px;
+    z-index: 999;
+  }
+  .skip-link:focus { top: 0; }
+</style>
+</head>
+<body>
+
+<a href="#main-content" class="skip-link">본문 바로가기</a>
+<div id="sr-announce" aria-live="assertive" aria-atomic="true"></div>
+
+<h1>직장 내 상황별 대화 학습</h1>
+<div id="progress-info" role="status" aria-live="polite"></div>
+<div id="score-board" aria-label="점수 현황">
+  정답: <span id="score-correct">0</span>문제 &nbsp;|&nbsp;
+  오답: <span id="score-wrong">0</span>문제 &nbsp;|&nbsp;
+  남은 문제: <span id="score-remain">0</span>문제
+</div>
+
+<main id="main-content">
+  <div id="question-card" role="region" aria-labelledby="question-title">
+    <div id="question-title"></div>
+    <div id="dialogue-area" class="dialogue-block"></div>
+    <div id="question-prompt"></div>
+    <ul class="options-list" id="options-list" role="radiogroup" aria-labelledby="question-prompt"></ul>
+    <div id="feedback-area" role="alert" aria-live="assertive">
+      <div id="feedback-text"></div>
+      <div id="explanation-text"></div>
+      <div id="extra-examples"></div>
+    </div>
+    <div id="action-area"></div>
+  </div>
+
+  <div id="final-screen" role="region" aria-label="학습 완료">
+    <h2>🎉 학습 완료!</h2>
+    <div id="final-score"></div>
+    <div id="final-msg"></div>
+    <button class="action-btn" onclick="restartAll()">처음부터 다시 풀기</button>
+  </div>
+</main>
+
+<script>
+// ─── 문제 데이터 (제시된 순서대로 1~9번) ───
+const questions = [
+  {
+    id: 1,
+    title: "상황 1. 버스를 놓쳐 늦을 것 같을 때",
+    dialogue: [
+      { speaker: "직원", text: "안녕하세요, ○○입니다. 버스를 놓쳐서 늦었습니다. [빈칸]" },
+      { speaker: "상사", text: "지금 어디쯤인가요?" },
+      { speaker: "직원", text: "감삼역입니다. 10분 정도 늦을 것 같습니다." },
+      { speaker: "상사", text: "안전하게 오세요." },
+      { speaker: "직원", text: "감사합니다." },
+    ],
+    prompt: "빈칸에 들어갈 가장 알맞은 말은 무엇인가요?",
+    options: [
+      "정말 죄송합니다. 지금 바로 이동 중입니다.",
+      "버스가 안 와서 힘들었습니다.",
+      "택시를 탔습니다.",
+      "내일은 일찍 오겠습니다.",
+    ],
+    answer: 0,
+    explanation: "지각 연락 시에는 사과와 함께 현재 상황(이동 중)을 간결하게 전달하는 것이 적절합니다. ②는 불편함을 호소하는 표현으로 상황 전달에 초점이 없고, ③은 이미 지난 행동이며, ④는 현재 상황 안내가 아닙니다.",
+    extras: [
+      "• 죄송합니다. 지금 출발했으며 곧 도착하겠습니다.",
+      "• 정말 죄송합니다. 최대한 빨리 가겠습니다.",
+    ]
+  },
+  {
+    id: 2,
+    title: "상황 2. 설명을 들었지만 이해가 안 될 때",
+    dialogue: [
+      { speaker: "상사", text: "이거 정리해서 창고에 넣어주세요." },
+      { speaker: "직원", text: "죄송하지만 [빈칸]." },
+      { speaker: "상사", text: "종류별로 나눠서 넣으면 됩니다." },
+      { speaker: "직원", text: "네, 알겠습니다." },
+    ],
+    prompt: "빈칸에 들어갈 가장 알맞은 말은 무엇인가요?",
+    options: [
+      "창고가 어디 있나요?",
+      "어떻게 정리하면 되는지 다시 한번 알려주실 수 있을까요?",
+      "정리하기가 어렵습니다.",
+      "다른 사람한테 시키세요.",
+    ],
+    answer: 1,
+    explanation: "이해가 안 될 때는 정중하게 재설명을 요청하는 것이 적절합니다. ①은 장소만 물어보는 것으로 핵심 질문이 아니고, ③은 어려움만 토로하며 해결 의지가 없어 보이고, ④는 업무 거부로 적절하지 않습니다.",
+    extras: [
+      "• 죄송합니다, 방법을 조금 더 설명해 주실 수 있나요?",
+      "• 제가 잘 이해하지 못했습니다. 한 번 더 말씀해 주시겠어요?",
+    ]
+  },
+  {
+    id: 3,
+    title: "상황 3. 업무를 하다가 다음 단계가 기억 안 날 때",
+    dialogue: [
+      { speaker: "직원", text: "과장님, 여기까지 했습니다. 이 다음에는 무엇을 하면 되나요?" },
+      { speaker: "상사", text: "이제 박스에 담으면 됩니다." },
+      { speaker: "직원", text: "[빈칸]" },
+    ],
+    prompt: "빈칸에 들어갈 가장 알맞은 말은 무엇인가요?",
+    options: [
+      "박스는 어디 있나요?",
+      "더 일찍 알려주시지 그랬어요.",
+      "네, 알겠습니다. 바로 하겠습니다.",
+      "지금 피곤합니다.",
+    ],
+    answer: 2,
+    explanation: "상사의 지시를 받은 후에는 확인과 이행 의지를 명확하게 전달해야 합니다. ①은 물품 위치를 물어보는 것으로 지시 확인이 아니고, ②는 상사를 탓하는 표현이며, ④는 업무 태도에 맞지 않습니다.",
+    extras: [
+      "• 네, 알겠습니다. 감사합니다.",
+      "• 네, 지금 바로 박스에 담겠습니다.",
+    ]
+  },
+  {
+    id: 4,
+    title: "상황 4. 물건을 실수로 떨어뜨릴 때",
+    dialogue: [
+      { speaker: "직원", text: "과장님, 제가 실수로 물건을 떨어뜨렸습니다. 죄송합니다." },
+      { speaker: "상사", text: "다치진 않았나요?" },
+      { speaker: "직원", text: "괜찮습니다. [빈칸]?" },
+      { speaker: "상사", text: "이건 치우고 새로 가져오세요." },
+      { speaker: "직원", text: "네, 알겠습니다." },
+    ],
+    prompt: "빈칸에 들어갈 가장 알맞은 말은 무엇인가요?",
+    options: [
+      "어떻게 처리하면 될까요",
+      "그냥 두면 안 될까요",
+      "이건 제 잘못이 아닙니다",
+      "바닥이 미끄러웠습니다",
+    ],
+    answer: 0,
+    explanation: "실수 후에는 사과와 함께 처리 방법을 여쭤보는 것이 책임감 있는 태도입니다. ②는 책임 회피, ③은 변명, ④도 상황에 맞지 않는 핑계입니다.",
+    extras: [
+      "• 어떻게 하면 좋을까요?",
+      "• 제가 바로 정리할까요?",
+    ]
+  },
+  {
+    id: 5,
+    title: "상황 5. 작업 속도가 느리다고 혼났을 때",
+    dialogue: [
+      { speaker: "상사", text: "작업 속도가 느립니다. 조금 더 빨리 하세요." },
+      { speaker: "직원", text: "죄송합니다. [빈칸]?" },
+      { speaker: "상사", text: "정리 속도를 좀 올려보세요." },
+      { speaker: "직원", text: "네, 알겠습니다." },
+    ],
+    prompt: "빈칸에 들어갈 가장 알맞은 말은 무엇인가요?",
+    options: [
+      "어떤 부분을 더 빠르게 하면 될까요",
+      "저는 열심히 하고 있습니다",
+      "다른 사람도 느립니다",
+      "이 정도면 충분하지 않나요",
+    ],
+    answer: 0,
+    explanation: "지적을 받은 후 개선 방향을 구체적으로 확인하는 것이 바람직합니다. ②는 반박처럼 들릴 수 있고, ③은 다른 사람을 비교하는 표현이며, ④는 반감을 줄 수 있습니다.",
+    extras: [
+      "• 어디서부터 속도를 높이면 좋을까요?",
+      "• 구체적으로 어떤 부분을 개선하면 될까요?",
+    ]
+  },
+  {
+    id: 6,
+    title: "상황 6. 당황하거나 눈물이 날 것 같을 때",
+    dialogue: [
+      { speaker: "직원", text: "죄송하지만 [빈칸]?" },
+      { speaker: "상사", text: "네, 잠깐 다녀와요." },
+      { speaker: "직원", text: "감사합니다." },
+    ],
+    prompt: "빈칸에 들어갈 가장 알맞은 말은 무엇인가요?",
+    options: [
+      "지금 많이 힘들어서 쉬고 싶습니다",
+      "잠깐 자리를 비워도 될까요",
+      "오늘 집에 가도 될까요",
+      "일이 너무 많습니다",
+    ],
+    answer: 1,
+    explanation: "당황스럽거나 감정 조절이 필요할 때는 정중하고 간결하게 양해를 구하는 것이 적절합니다. ①은 지나치게 개인 감정을 드러내고, ③은 조기 퇴근 요청이며, ④는 불만 표현으로 적절하지 않습니다.",
+    extras: [
+      "• 잠깐 화장실에 다녀와도 괜찮을까요?",
+      "• 잠시 자리를 비워도 될까요?",
+    ]
+  },
+  {
+    id: 7,
+    title: "상황 7. 상사가 작업 속도를 재촉했을 때",
+    dialogue: [
+      { speaker: "상사", text: "왜 이렇게 늦어요?" },
+      { speaker: "직원", text: "죄송합니다. 다시 하겠습니다." },
+      { speaker: "", text: "(또는)" },
+      { speaker: "직원", text: "그러면 [빈칸]." },
+      { speaker: "상사", text: "이렇게 하면 됩니다." },
+    ],
+    prompt: "빈칸에 들어갈 가장 알맞은 말은 무엇인가요?",
+    options: [
+      "어떻게 하면 더 빨리 할 수 있는지 알려주시겠어요",
+      "제가 왜 해야 하나요",
+      "이게 최선입니다",
+      "다음에 잘하면 됩니다",
+    ],
+    answer: 0,
+    explanation: "재촉을 받았을 때는 방법을 여쭤보며 개선 의지를 보여주는 것이 좋습니다. ②는 업무 거부 표현, ③은 반박, ④는 책임을 미루는 표현입니다.",
+    extras: [
+      "• 더 빠른 방법이 있으면 알려주세요.",
+      "• 어떻게 하면 속도를 올릴 수 있을지 가르쳐 주시겠어요?",
+    ]
+  },
+  {
+    id: 8,
+    title: "상황 8. 쉬는 시간 후 직무 변경",
+    dialogue: [
+      { speaker: "직원", text: "과장님, 쉬는 시간 끝났습니다. [빈칸]?" },
+      { speaker: "상사", text: "그렇게 하세요." },
+    ],
+    prompt: "빈칸에 들어갈 가장 알맞은 말은 무엇인가요?",
+    options: [
+      "이제 다른 작업으로 넘어가도 될까요",
+      "쉬고 싶은데 좀 더 쉬어도 될까요",
+      "오늘 일이 많아서 힘듭니다",
+      "지금 어디로 가면 되나요",
+    ],
+    answer: 0,
+    explanation: "쉬는 시간이 끝난 후 다음 업무를 확인하고 전환 여부를 여쭤보는 것이 적극적이고 책임감 있는 태도입니다. ②는 무단 휴식 요청, ③은 불만 표현, ④는 문맥에 맞지 않습니다.",
+    extras: [
+      "• 다음 업무로 이동해도 될까요?",
+      "• 이제 다음 일을 시작하면 될까요?",
+    ]
+  },
+  {
+    id: 9,
+    title: "상황 9. 손님의 질문을 이해 못할 때",
+    dialogue: [
+      { speaker: "손님", text: "이거 어디에 있어요?" },
+      { speaker: "직원", text: "[빈칸]" },
+    ],
+    prompt: "빈칸에 들어갈 가장 알맞은 말은 무엇인가요?",
+    options: [
+      "잠시만 기다려 주세요. 담당자를 불러드리겠습니다.",
+      "저도 모릅니다.",
+      "직접 찾아보세요.",
+      "저는 담당자가 아닙니다.",
+    ],
+    answer: 0,
+    explanation: "손님의 질문을 이해하지 못하거나 답을 모를 때는 양해를 구하고 담당자를 연결해 드리는 것이 가장 적절합니다. ②는 무책임한 표현, ③은 불친절한 표현, ④는 책임을 회피하는 표현으로 손님에게 실례가 됩니다.",
+    extras: [
+      "• 잠깐만요, 제가 확인해 드리겠습니다.",
+      "• 죄송합니다, 잠시만 기다려 주시면 안내해 드리겠습니다.",
+    ]
+  },
+];
+
+// ─── 상태 ───
+// 문제는 제시된 순서 그대로 출제 (셔플 없음)
+let current = 0;
+let correctCount = 0;
+let wrongCount = 0;
+let answered = false;
+
+// 원문자
+const circles = ['①','②','③','④'];
+
+// ─── 소리 (Web Audio API) ───
+function playFanfare() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const notes = [523, 659, 784, 1047];
+    notes.forEach((freq, i) => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.connect(g); g.connect(ctx.destination);
+      o.type = 'triangle';
+      o.frequency.value = freq;
+      g.gain.setValueAtTime(0.18, ctx.currentTime + i * 0.13);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.13 + 0.25);
+      o.start(ctx.currentTime + i * 0.13);
+      o.stop(ctx.currentTime + i * 0.13 + 0.3);
+    });
+  } catch(e) {}
+}
+
+function playBuzz() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(220, ctx.currentTime);
+    o.frequency.exponentialRampToValueAtTime(80, ctx.currentTime + 0.4);
+    g.gain.setValueAtTime(0.25, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+    o.start(ctx.currentTime);
+    o.stop(ctx.currentTime + 0.5);
+  } catch(e) {}
+}
+
+// ─── 화면 낭독기 안내 ───
+function announce(msg) {
+  const el = document.getElementById('sr-announce');
+  el.textContent = '';
+  setTimeout(() => { el.textContent = msg; }, 50);
+}
+
+// ─── 초기화 ───
+function init() {
+  current = 0; correctCount = 0; wrongCount = 0;
+  document.getElementById('final-screen').style.display = 'none';
+  document.getElementById('question-card').style.display = 'block';
+  renderQuestion();
+}
+
+function restartAll() {
+  init();
+}
+
+// ─── 선택지 섞기 ───
+function shuffleOptions(q) {
+  const opts = q.options.map((text, idx) => ({ text, orig: idx }));
+  for (let i = opts.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [opts[i], opts[j]] = [opts[j], opts[i]];
+  }
+  const newAnswerIdx = opts.findIndex(o => o.orig === q.answer);
+  return { opts, newAnswerIdx };
+}
+
+// ─── 문제 렌더 ───
+function renderQuestion() {
+  answered = false;
+  const q = questions[current];
+  const { opts, newAnswerIdx } = shuffleOptions(q);
+
+  // 진행 정보
+  document.getElementById('progress-info').textContent =
+    `문제 ${current + 1} / ${questions.length}`;
+  document.getElementById('score-correct').textContent = correctCount;
+  document.getElementById('score-wrong').textContent = wrongCount;
+  document.getElementById('score-remain').textContent = questions.length - current;
+
+  // 제목
+  document.getElementById('question-title').textContent = q.title;
+
+  // 대화
+  const dArea = document.getElementById('dialogue-area');
+  dArea.innerHTML = '';
+  q.dialogue.forEach(line => {
+    const row = document.createElement('div');
+    row.className = 'dialogue-line';
+    if (line.speaker === '') {
+      row.style.gridTemplateColumns = '1fr';
+      const note = document.createElement('div');
+      note.style.fontStyle = 'italic';
+      note.style.color = '#555';
+      note.textContent = line.text;
+      row.appendChild(note);
+    } else {
+      const sp = document.createElement('div');
+      sp.className = 'speaker';
+      sp.textContent = line.speaker + ':';
+      const st = document.createElement('div');
+      st.className = 'speech';
+      if (line.text.includes('[빈칸]')) {
+        const parts = line.text.split('[빈칸]');
+        st.appendChild(document.createTextNode(parts[0]));
+        const blank = document.createElement('span');
+        blank.className = 'blank-box';
+        blank.setAttribute('aria-label', '빈칸');
+        blank.setAttribute('role', 'img');
+        st.appendChild(blank);
+        if (parts[1]) st.appendChild(document.createTextNode(parts[1]));
+      } else {
+        st.textContent = line.text;
+      }
+      row.appendChild(sp);
+      row.appendChild(st);
+    }
+    dArea.appendChild(row);
+  });
+
+  // 질문
+  document.getElementById('question-prompt').textContent = q.prompt;
+
+  // 선택지
+  const ul = document.getElementById('options-list');
+  ul.innerHTML = '';
+  opts.forEach((opt, i) => {
+    const li = document.createElement('li');
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.setAttribute('tabindex', '0');
+    btn.setAttribute('aria-label', `선택지 ${circles[i]}: ${opt.text}`);
+    btn.dataset.idx = i;
+    btn.dataset.origIdx = opt.orig;
+    btn.innerHTML = `<span class="circle-num" aria-hidden="true">${circles[i]}</span><span>${opt.text}</span>`;
+    btn.addEventListener('click', () => selectOption(btn, i, newAnswerIdx, q));
+    btn.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        selectOption(btn, i, newAnswerIdx, q);
+      }
+    });
+    li.appendChild(btn);
+    ul.appendChild(li);
+  });
+
+  // 피드백 숨김
+  const fb = document.getElementById('feedback-area');
+  fb.classList.remove('visible');
+  fb.style.display = 'none';
+
+  // 액션 영역
+  document.getElementById('action-area').innerHTML = '';
+
+  // 포커스
+  setTimeout(() => {
+    const firstBtn = ul.querySelector('.option-btn');
+    if (firstBtn) firstBtn.focus();
+  }, 100);
+
+  announce(`${q.title}. 문제 ${current + 1}번. ${q.prompt}`);
+}
+
+// ─── 선택 처리 ───
+function selectOption(btn, idx, correctIdx, q) {
+  if (answered) return;
+  answered = true;
+
+  const allBtns = document.querySelectorAll('.option-btn');
+  allBtns.forEach(b => { b.disabled = true; });
+
+  const isCorrect = idx === correctIdx;
+  const fb = document.getElementById('feedback-area');
+  fb.style.display = 'block';
+  fb.classList.add('visible');
+
+  if (isCorrect) {
+    playFanfare();
+    correctCount++;
+    btn.classList.add('correct-ans');
+    document.getElementById('feedback-text').textContent = '✔ 정답입니다!';
+    document.getElementById('explanation-text').textContent = q.explanation;
+    document.getElementById('extra-examples').innerHTML =
+      '<strong>다른 정답 예시:</strong><br>' + q.extras.join('<br>');
+    announce('정답입니다! ' + q.explanation);
+
+    const actionArea = document.getElementById('action-area');
+    const nextBtn = document.createElement('button');
+    nextBtn.className = 'action-btn';
+    nextBtn.textContent = current + 1 < questions.length ? '다음 문제 →' : '결과 보기';
+    nextBtn.setAttribute('aria-label', current + 1 < questions.length ? '다음 문제로 이동' : '최종 결과 보기');
+    nextBtn.addEventListener('click', goNext);
+    actionArea.appendChild(nextBtn);
+    setTimeout(() => nextBtn.focus(), 100);
+  } else {
+    playBuzz();
+    wrongCount++;
+    btn.classList.add('wrong-ans');
+    document.getElementById('feedback-text').textContent = '✘ 오답입니다.';
+    document.getElementById('explanation-text').textContent = '오답 이유: ' + q.explanation;
+    document.getElementById('extra-examples').innerHTML = '';
+    announce('오답입니다. ' + q.explanation);
+
+    const actionArea = document.getElementById('action-area');
+    const retryBtn = document.createElement('button');
+    retryBtn.className = 'action-btn secondary';
+    retryBtn.textContent = '↺ 다시 풀기';
+    retryBtn.setAttribute('aria-label', '이 문제 다시 풀기');
+    retryBtn.addEventListener('click', () => {
+      renderQuestion();
+    });
+    actionArea.appendChild(retryBtn);
+
+    const skipBtn = document.createElement('button');
+    skipBtn.className = 'action-btn';
+    skipBtn.textContent = current + 1 < questions.length ? '다음 문제 →' : '결과 보기';
+    skipBtn.setAttribute('aria-label', '다음 문제로 넘어가기');
+    skipBtn.addEventListener('click', goNext);
+    actionArea.appendChild(skipBtn);
+
+    setTimeout(() => retryBtn.focus(), 100);
+  }
+
+  document.getElementById('score-correct').textContent = correctCount;
+  document.getElementById('score-wrong').textContent = wrongCount;
+}
+
+function goNext() {
+  current++;
+  if (current >= questions.length) {
+    showFinal();
+  } else {
+    renderQuestion();
+  }
+}
+
+// ─── 최종 결과 ───
+function showFinal() {
+  document.getElementById('question-card').style.display = 'none';
+  const fs = document.getElementById('final-screen');
+  fs.style.display = 'block';
+  document.getElementById('final-score').textContent =
+    `${correctCount} / ${questions.length}`;
+  let msg = '';
+  const ratio = correctCount / questions.length;
+  if (ratio === 1) msg = '완벽합니다! 모든 문제를 맞혔습니다. 🎉';
+  else if (ratio >= 0.75) msg = '잘하셨습니다! 조금만 더 연습해 보세요.';
+  else if (ratio >= 0.5) msg = '반 이상 맞혔습니다. 틀린 문제를 복습해 보세요.';
+  else msg = '조금 더 연습이 필요합니다. 다시 도전해 보세요!';
+  document.getElementById('final-msg').textContent = msg;
+  announce(`학습 완료. 총 ${questions.length}문제 중 ${correctCount}문제 정답. ${msg}`);
+  document.querySelector('#final-screen button').focus();
+}
+
+// ─── 시작 ───
+init();
+</script>
+</body>
+</html>
